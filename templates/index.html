@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>DeliveryIQ Assistant</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f2f5f9;
+            margin: 0;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 950px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+        }
+
+        h1 {
+            color: #183b60;
+        }
+
+        #chat {
+            height: 400px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .user {
+            background: #dcecff;
+            padding: 12px;
+            margin: 10px;
+            border-radius: 8px;
+        }
+
+        .bot {
+            background: #edf1f5;
+            padding: 12px;
+            margin: 10px;
+            border-radius: 8px;
+            white-space: pre-wrap;
+        }
+
+        input {
+            width: 75%;
+            padding: 12px;
+        }
+
+        button {
+            padding: 12px;
+            background: #1769aa;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        pre {
+            background: #f3f3f3;
+            padding: 12px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>DeliveryIQ</h1>
+
+    <p>AI-Powered Delivery Operations Intelligence</p>
+
+    <div id="chat"></div>
+
+    <input
+        id="question"
+        placeholder="Ask your business question..."
+    >
+
+    <button onclick="sendMessage()">
+        Send
+    </button>
+
+    <button onclick="resetChat()">
+        Reset
+    </button>
+
+    <h3>Generated SQL</h3>
+
+    <pre id="sql"></pre>
+
+    <h3>Supporting Analysis</h3>
+
+    <pre id="analysis"></pre>
+
+</div>
+
+
+<script>
+
+async function sendMessage() {
+
+    const input = document.getElementById("question");
+
+    const question = input.value.trim();
+
+    if (!question) return;
+
+    const chat = document.getElementById("chat");
+
+    chat.innerHTML += `
+        <div class="user">
+            <b>You:</b> ${escapeHTML(question)}
+        </div>
+    `;
+
+    input.value = "";
+
+    try {
+
+        const response = await fetch("/chat", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                message: question
+            })
+
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Request failed");
+        }
+
+        chat.innerHTML += `
+            <div class="bot">
+                <b>DeliveryIQ:</b>
+                ${escapeHTML(data.answer)}
+            </div>
+        `;
+
+        document.getElementById("sql").textContent =
+            data.sql || "No SQL query generated";
+
+        document.getElementById("analysis").textContent =
+            data.analysis || "No analytical output";
+
+        chat.scrollTop = chat.scrollHeight;
+
+    } catch (error) {
+
+        chat.innerHTML += `
+            <div class="bot">
+                Error: ${escapeHTML(error.message)}
+            </div>
+        `;
+
+    }
+}
+
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+async function resetChat() {
+
+    await fetch("/reset", {
+        method: "POST"
+    });
+
+    document.getElementById("chat").innerHTML = "";
+
+    document.getElementById("sql").textContent = "";
+
+    document.getElementById("analysis").textContent = "";
+}
+
+</script>
+
+</body>
+</html>

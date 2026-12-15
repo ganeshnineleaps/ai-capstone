@@ -1,0 +1,6 @@
+city,total_orders,completed_orders,cancelled_orders,pending_orders,avg_delivery_time_min,sla_breach_orders,cancellation_rate_pct,sla_breach_rate_pct,reporting_period
+Bangalore,27204,24045,2622,537,42.71,15994,9.64,66.52,2026-01-01 to 2026-06-30
+Chennai,17959,15750,1839,370,36.35,7132,10.24,45.28,2026-01-01 to 2026-06-30
+Delhi,15003,13207,1494,302,40.49,7960,9.96,60.27,2026-01-01 to 2026-06-30
+Hyderabad,20014,17680,1939,395,38.44,9239,9.69,52.26,2026-01-01 to 2026-06-30
+Mumbai,19820,17441,1973,406,40.27,10259,9.95,58.82,2026-01-01 to 2026-06-30
