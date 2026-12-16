@@ -1,0 +1,299 @@
+
+{% extends "base.html" %}
+
+{% block title %}AI Assistant | DeliveryIQ{% endblock %}
+
+{% block content %}
+
+<p class="eyebrow">AI-Powered Delivery Operations Intelligence</p>
+
+<section class="hero" id="ask">
+
+    <div>
+        <h1>
+            <span>Every delivery</span>
+            <span class="outline">question,</span>
+            <span>answered.</span>
+        </h1>
+
+        <p class="intro">
+            Ask in plain language. DeliveryIQ replies with an answer
+            and supporting analysis from your operational data and
+            business knowledge base.
+        </p>
+    </div>
+
+    <section>
+        <div class="sec-head">
+            <span class="n">01</span>
+            <span>Assistant</span>
+            <small>GEMINI + LANGGRAPH</small>
+        </div>
+
+        <div id="chat" class="card" aria-live="polite"></div>
+
+        <div class="composer">
+            <input
+                id="question"
+                placeholder="Ask your business question..."
+                aria-label="Business question"
+                onkeydown="if(event.key === 'Enter' && !event.isComposing) sendMessage()"
+            >
+
+            <button class="btn primary" id="sendBtn" onclick="sendMessage()">
+                Send ↗
+            </button>
+
+            <button class="btn ghost" id="resetBtn" onclick="resetChat()">
+                Reset
+            </button>
+        </div>
+    </section>
+
+</section>
+
+<section class="output">
+
+    <section id="query">
+        <div class="sec-head">
+            <span class="n">02</span>
+            <span>Generated SQL</span>
+        </div>
+
+        <label class="sql-toggle">
+            <input type="checkbox" id="showSql">
+            Show generated SQL query
+        </label>
+
+        <pre id="sql" class="hidden"></pre>
+    </section>
+
+    <section id="support">
+        <div class="sec-head">
+            <span class="n">03</span>
+            <span>Supporting Analysis</span>
+        </div>
+
+        <pre id="analysis"></pre>
+    </section>
+
+</section>
+
+<section style="margin-top:30px">
+    <div class="sec-head">
+        <span class="n">04</span>
+        <span>Knowledge Base Sources</span>
+    </div>
+
+    <div id="sources" class="source-list">
+        Sources will appear here after your question.
+    </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const WORDS = [
+    "Thinking", "Routing", "Dispatching", "Querying",
+    "Crunching numbers", "Tracking parcels", "Mapping routes",
+    "Sorting", "Analysing", "Wrapping up the answer"
+];
+
+let busy = false;
+
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+function addMessage(type, label, text) {
+    const chat = document.getElementById("chat");
+    const message = document.createElement("div");
+
+    message.className = type;
+
+    const labelElement = document.createElement("b");
+    labelElement.textContent = label;
+
+    const textElement = document.createElement("div");
+    textElement.textContent = text;
+
+    message.append(labelElement, textElement);
+    chat.appendChild(message);
+    chat.scrollTop = chat.scrollHeight;
+}
+
+function addAnswer(text) {
+    const chat = document.getElementById("chat");
+
+    if (!window.marked || !window.DOMPurify) {
+        addMessage("bot", "DeliveryIQ", text);
+        return;
+    }
+
+    const message = document.createElement("div");
+    message.className = "bot md";
+
+    const label = document.createElement("b");
+    label.textContent = "DeliveryIQ";
+
+    const content = document.createElement("div");
+    content.innerHTML = DOMPurify.sanitize(
+        marked.parse(String(text)),
+        { FORBID_TAGS: ["img", "style", "form"] }
+    );
+
+    message.append(label, content);
+    chat.appendChild(message);
+    chat.scrollTop = chat.scrollHeight;
+}
+
+function setBusy(state) {
+    busy = state;
+    document.getElementById("sendBtn").disabled = state;
+    document.getElementById("resetBtn").disabled = state;
+    document.getElementById("sendBtn").textContent =
+        state ? "Thinking..." : "Send ↗";
+}
+
+function showThinking() {
+    const chat = document.getElementById("chat");
+    const box = document.createElement("div");
+
+    box.className = "bot thinking";
+    box.innerHTML = `
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+            <circle cx="16" cy="16" r="12"
+                    fill="none" stroke="var(--border)" stroke-width="4"/>
+            <path d="M16 4a12 12 0 0 1 12 12"
+                  fill="none" stroke="var(--accent)" stroke-width="4"/>
+        </svg>
+        <span class="word">Thinking…</span>
+    `;
+
+    chat.appendChild(box);
+    chat.scrollTop = chat.scrollHeight;
+
+    let i = 0;
+
+    const timer = setInterval(() => {
+        i = (i + 1) % WORDS.length;
+        box.querySelector(".word").textContent = WORDS[i] + "…";
+    }, 2000);
+
+    return () => {
+        clearInterval(timer);
+        box.remove();
+    };
+}
+
+document.getElementById("showSql").addEventListener("change", function() {
+    document.getElementById("sql").classList.toggle(
+        "hidden",
+        !this.checked
+    );
+});
+
+async function sendMessage() {
+    if (busy) return;
+
+    const input = document.getElementById("question");
+    const question = input.value.trim();
+
+    if (!question) return;
+
+    addMessage("user", "You", question);
+    input.value = "";
+
+    setBusy(true);
+    const stopThinking = showThinking();
+
+    try {
+        const response = await fetch("/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: question })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Request failed");
+        }
+
+        stopThinking();
+        addAnswer(data.answer || "No answer returned.");
+
+        document.getElementById("sql").textContent =
+            data.sql || "No SQL query generated.";
+
+        // Keep SQL hidden unless the checkbox is selected.
+        document.getElementById("sql").classList.toggle(
+            "hidden",
+            !document.getElementById("showSql").checked
+        );
+
+        document.getElementById("analysis").textContent =
+            data.analysis || "No analytical output returned.";
+
+        const sources = document.getElementById("sources");
+        sources.replaceChildren();
+
+        if (Array.isArray(data.sources) && data.sources.length) {
+            data.sources.forEach(source => {
+                const item = document.createElement("p");
+
+                if (typeof source === "string") {
+                    item.textContent = source;
+                } else if (source && typeof source === "object") {
+                    item.textContent =
+                        source.title ||
+                        source.source ||
+                        source.name ||
+                        JSON.stringify(source);
+                } else {
+                    item.textContent = String(source);
+                }
+
+                sources.appendChild(item);
+            });
+        } else {
+            sources.textContent = "No knowledge base sources returned.";
+        }
+
+    } catch (error) {
+        stopThinking();
+        addMessage("bot error", "Error", error.message);
+
+    } finally {
+        setBusy(false);
+    }
+}
+
+async function resetChat() {
+    if (busy) return;
+
+    try {
+        await fetch("/reset", { method: "POST" });
+
+        document.getElementById("chat").replaceChildren();
+        document.getElementById("sql").textContent = "";
+        document.getElementById("analysis").textContent = "";
+        document.getElementById("sources").textContent =
+            "Sources will appear here.";
+
+        document.getElementById("showSql").checked = false;
+        document.getElementById("sql").classList.add("hidden");
+
+    } catch (error) {
+        addMessage("bot error", "Error", error.message);
+    }
+}
+</script>
+{% endblock %}

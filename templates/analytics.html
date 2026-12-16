@@ -1,0 +1,1022 @@
+
+{% extends "base.html" %}
+
+{% block title %}Business Analytics | DeliveryIQ{% endblock %}
+
+{% block head %}
+
+<style>
+
+    .analytics-header {
+        margin-bottom: 28px;
+    }
+
+    .analytics-subtitle {
+        opacity: .7;
+        font-size: 14px;
+        margin-top: 7px;
+    }
+
+    .analytics-section {
+        margin-top: 35px;
+    }
+
+    .analytics-section-header {
+        margin-bottom: 16px;
+    }
+
+    .analytics-section-header h2 {
+        font-size: 18px;
+        font-weight: 600;
+        margin-bottom: 5px;
+    }
+
+    .analytics-section-header p {
+        font-size: 12px;
+        opacity: .65;
+    }
+
+    .analytics-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 17px;
+    }
+
+    .analytics-card {
+        min-width: 0;
+        overflow: hidden;
+        padding: 18px;
+        border: 1px solid var(--border, rgba(128,128,128,.2));
+        background: var(--card, transparent);
+        border-radius: 12px;
+    }
+
+    .analytics-card h3 {
+        font-size: 14px;
+        font-weight: 600;
+        margin: 0 0 6px;
+    }
+
+    .analytics-card-description {
+        font-size: 11px;
+        opacity: .6;
+        margin-bottom: 12px;
+    }
+
+    .analytics-chart {
+        width: 100%;
+        min-height: 320px;
+    }
+
+    .analytics-wide {
+        grid-column: 1 / -1;
+    }
+
+    .analytics-loading {
+        padding: 35px;
+        text-align: center;
+        opacity: .65;
+    }
+
+    .analytics-error {
+        display: none;
+        border: 1px solid #c65b5b;
+        border-radius: 10px;
+        padding: 15px;
+        margin-bottom: 20px;
+        color: #d77;
+    }
+
+    .analytics-error.visible {
+        display: block;
+    }
+
+    .analytics-refresh {
+        float: right;
+        padding: 8px 14px;
+        border: 1px solid var(--border, rgba(128,128,128,.3));
+        background: transparent;
+        color: inherit;
+        border-radius: 8px;
+        cursor: pointer;
+        font: inherit;
+        font-size: 12px;
+    }
+
+    .analytics-refresh:hover {
+        opacity: .7;
+    }
+
+    .analytics-insight {
+        padding: 15px;
+        border: 1px solid var(--border, rgba(128,128,128,.2));
+        border-radius: 10px;
+        background: var(--card, transparent);
+        font-size: 13px;
+        line-height: 1.7;
+    }
+
+    .analytics-insight strong {
+        font-weight: 600;
+    }
+
+    @media(max-width: 750px) {
+        .analytics-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .analytics-wide {
+            grid-column: auto;
+        }
+    }
+
+</style>
+
+{% endblock %}
+
+
+{% block content %}
+
+<div class="analytics-header">
+
+    <button
+        type="button"
+        class="analytics-refresh"
+        onclick="loadAnalytics()"
+    >
+        ↻ Refresh
+    </button>
+
+    <div class="page-title">
+        Business Analytics
+    </div>
+
+    <div class="analytics-subtitle">
+        Explore business trends, delivery efficiency,
+        customer behaviour and operational performance.
+    </div>
+
+</div>
+
+
+<div id="analyticsError" class="analytics-error">
+    Unable to load analytics.
+</div>
+
+
+<div id="analyticsLoading" class="analytics-loading">
+    Loading business analytics...
+</div>
+
+
+<div id="analyticsContent" style="display:none;">
+
+
+    <!-- ===================================== -->
+    <!-- 1. ORDER AND REVENUE ANALYTICS -->
+    <!-- ===================================== -->
+
+    <section class="analytics-section">
+
+        <div class="analytics-section-header">
+            <h2>01 / Order & Revenue Analytics</h2>
+            <p>
+                Understand order growth, revenue generation
+                and average order value over time.
+            </p>
+        </div>
+
+        <div class="analytics-grid">
+
+            <div class="analytics-card analytics-wide">
+
+                <h3>Monthly Revenue Trend</h3>
+
+                <div class="analytics-card-description">
+                    Revenue from completed orders by month
+                </div>
+
+                <div
+                    id="revenueTrendChart"
+                    class="analytics-chart"
+                ></div>
+
+            </div>
+
+
+            <div class="analytics-card">
+
+                <h3>Monthly Order Volume</h3>
+
+                <div class="analytics-card-description">
+                    Monthly order count
+                </div>
+
+                <div
+                    id="orderVolumeChart"
+                    class="analytics-chart"
+                ></div>
+
+            </div>
+
+
+            <div class="analytics-card">
+
+                <h3>Average Order Value</h3>
+
+                <div class="analytics-card-description">
+                    Average value of completed orders
+                </div>
+
+                <div
+                    id="avgOrderValueChart"
+                    class="analytics-chart"
+                ></div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- ===================================== -->
+    <!-- 2. CITY ANALYTICS -->
+    <!-- ===================================== -->
+
+    <section class="analytics-section">
+
+        <div class="analytics-section-header">
+            <h2>02 / City-wise Business Analysis</h2>
+            <p>
+                Compare business volume, order value
+                and completion performance across cities.
+            </p>
+        </div>
+
+        <div class="analytics-grid">
+
+            <div class="analytics-card">
+
+                <h3>Orders by City</h3>
+
+                <div
+                    id="cityOrdersChart"
+                    class="analytics-chart"
+                ></div>
+
+            </div>
+
+
+            <div class="analytics-card">
+
+                <h3>Average Order Value by City</h3>
+
+                <div
+                    id="cityValueChart"
+                    class="analytics-chart"
+                ></div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- ===================================== -->
+    <!-- 3. DELIVERY AND SLA ANALYTICS -->
+    <!-- ===================================== -->
+
+    <section class="analytics-section">
+
+        <div class="analytics-section-header">
+            <h2>03 / Delivery & SLA Analysis</h2>
+            <p>
+                Identify delivery delays and understand
+                the gap between estimated and actual delivery time.
+            </p>
+        </div>
+
+        <div class="analytics-grid">
+
+            <div class="analytics-card analytics-wide">
+
+                <h3>Estimated vs Actual Delivery Time</h3>
+
+                <div
+                    id="deliveryTimeChart"
+                    class="analytics-chart"
+                ></div>
+
+            </div>
+
+
+            <div class="analytics-card analytics-wide">
+
+                <h3>Monthly SLA Performance</h3>
+
+                <div
+                    id="slaTrendChart"
+                    class="analytics-chart"
+                ></div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- ===================================== -->
+    <!-- 4. CANCELLATION ANALYTICS -->
+    <!-- ===================================== -->
+
+    <section class="analytics-section">
+
+        <div class="analytics-section-header">
+            <h2>04 / Cancellation Analysis</h2>
+            <p>
+                Investigate cancellation trends, reasons
+                and who is initiating cancellations.
+            </p>
+        </div>
+
+        <div class="analytics-grid">
+
+            <div class="analytics-card">
+
+                <h3>Monthly Cancellation Trend</h3>
+
+                <div
+                    id="cancellationTrendChart"
+                    class="analytics-chart"
+                ></div>
+
+            </div>
+
+
+            <div class="analytics-card">
+
+                <h3>Cancellation Reasons</h3>
+
+                <div
+                    id="cancellationReasonChart"
+                    class="analytics-chart"
+                ></div>
+
+            </div>
+
+
+            <div class="analytics-card analytics-wide">
+
+                <h3>Cancellation Initiated By</h3>
+
+                <div
+                    id="cancellationActorChart"
+                    class="analytics-chart"
+                ></div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- ===================================== -->
+    <!-- 5. COURIER AND MERCHANT ANALYTICS -->
+    <!-- ===================================== -->
+
+    <section class="analytics-section">
+
+        <div class="analytics-section-header">
+            <h2>05 / Courier & Merchant Performance</h2>
+            <p>
+                Compare courier productivity and merchant
+                preparation performance.
+            </p>
+        </div>
+
+        <div class="analytics-grid">
+
+            <div class="analytics-card analytics-wide">
+
+                <h3>Courier Delivery Performance</h3>
+
+                <div
+                    id="courierChart"
+                    class="analytics-chart"
+                ></div>
+
+            </div>
+
+
+            <div class="analytics-card">
+
+                <h3>Merchant Type Order Volume</h3>
+
+                <div
+                    id="merchantOrdersChart"
+                    class="analytics-chart"
+                ></div>
+
+            </div>
+
+
+            <div class="analytics-card">
+
+                <h3>Merchant Preparation Time</h3>
+
+                <div
+                    id="merchantPrepChart"
+                    class="analytics-chart"
+                ></div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- ===================================== -->
+    <!-- 6. CUSTOMER ANALYTICS -->
+    <!-- ===================================== -->
+
+    <section class="analytics-section">
+
+        <div class="analytics-section-header">
+            <h2>06 / Customer Behaviour & Feedback</h2>
+            <p>
+                Understand customer segments, payment preferences
+                and customer satisfaction.
+            </p>
+        </div>
+
+        <div class="analytics-grid">
+
+            <div class="analytics-card">
+
+                <h3>Customer Segment Analysis</h3>
+
+                <div
+                    id="customerSegmentChart"
+                    class="analytics-chart"
+                ></div>
+
+            </div>
+
+
+            <div class="analytics-card">
+
+                <h3>Payment Method Distribution</h3>
+
+                <div
+                    id="paymentChart"
+                    class="analytics-chart"
+                ></div>
+
+            </div>
+
+
+            <div class="analytics-card analytics-wide">
+
+                <h3>Customer Feedback Analysis</h3>
+
+                <div
+                    id="feedbackChart"
+                    class="analytics-chart"
+                ></div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+</div>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script>
+
+const analyticsLayout = {
+
+    autosize: true,
+
+    margin: {
+        t: 20,
+        r: 20,
+        b: 60,
+        l: 60
+    },
+
+    paper_bgcolor: "rgba(0,0,0,0)",
+    plot_bgcolor: "rgba(0,0,0,0)",
+
+    font: {
+        family: "IBM Plex Sans, sans-serif"
+    },
+
+    legend: {
+        orientation: "h",
+        y: -0.25
+    }
+};
+
+
+const analyticsConfig = {
+    responsive: true,
+    displayModeBar: false
+};
+
+
+function analyticsChart(id, traces, extraLayout = {}) {
+
+    Plotly.react(
+        document.getElementById(id),
+        traces,
+        {
+            ...analyticsLayout,
+            ...extraLayout
+        },
+        analyticsConfig
+    );
+
+}
+
+
+async function loadAnalytics() {
+
+    const loading = document.getElementById("analyticsLoading");
+    const content = document.getElementById("analyticsContent");
+    const error = document.getElementById("analyticsError");
+
+    loading.style.display = "block";
+    content.style.display = "none";
+    error.classList.remove("visible");
+
+    try {
+
+        const response = await fetch("/api/analytics");
+
+        if (!response.ok) {
+            throw new Error("Analytics API request failed");
+        }
+
+        const data = await response.json();
+
+        if (data.error) {
+            throw new Error(data.error);
+        }
+
+
+        // ======================================
+        // 1. REVENUE AND ORDER ANALYTICS
+        // ======================================
+
+        const revenue = data.monthly_revenue;
+
+        analyticsChart(
+            "revenueTrendChart",
+            [{
+                x: revenue.map(x => x.month),
+                y: revenue.map(x => x.revenue || 0),
+                type: "scatter",
+                mode: "lines+markers",
+                name: "Revenue"
+            }],
+            {
+                xaxis: { title: "Month" },
+                yaxis: { title: "Revenue" }
+            }
+        );
+
+
+        analyticsChart(
+            "orderVolumeChart",
+            [{
+                x: revenue.map(x => x.month),
+                y: revenue.map(x => x.total_orders),
+                type: "bar",
+                name: "Orders"
+            }],
+            {
+                xaxis: { title: "Month" },
+                yaxis: { title: "Total Orders" }
+            }
+        );
+
+
+        analyticsChart(
+            "avgOrderValueChart",
+            [{
+                x: revenue.map(x => x.month),
+                y: revenue.map(x => x.avg_order_value || 0),
+                type: "scatter",
+                mode: "lines+markers",
+                name: "Average Order Value"
+            }],
+            {
+                xaxis: { title: "Month" },
+                yaxis: { title: "Average Order Value" }
+            }
+        );
+
+
+        // ======================================
+        // 2. CITY ANALYTICS
+        // ======================================
+
+        analyticsChart(
+            "cityOrdersChart",
+            [{
+                x: data.cities.map(x => x.city),
+                y: data.cities.map(x => x.total_orders),
+                type: "bar",
+                name: "Orders"
+            }],
+            {
+                xaxis: { title: "City" },
+                yaxis: { title: "Total Orders" }
+            }
+        );
+
+
+        analyticsChart(
+            "cityValueChart",
+            [{
+                x: data.cities.map(x => x.city),
+                y: data.cities.map(x => x.avg_completed_order_value || 0),
+                type: "bar",
+                name: "Average Order Value"
+            }],
+            {
+                xaxis: { title: "City" },
+                yaxis: { title: "Average Order Value" }
+            }
+        );
+
+
+        // ======================================
+        // 3. DELIVERY AND SLA ANALYTICS
+        // ======================================
+
+        const delivery = data.delivery_trend;
+
+        analyticsChart(
+            "deliveryTimeChart",
+            [
+                {
+                    x: delivery.map(x => x.month),
+                    y: delivery.map(x => x.avg_estimated_time),
+                    type: "scatter",
+                    mode: "lines+markers",
+                    name: "Estimated Time"
+                },
+                {
+                    x: delivery.map(x => x.month),
+                    y: delivery.map(x => x.avg_delivery_time),
+                    type: "scatter",
+                    mode: "lines+markers",
+                    name: "Actual Time"
+                }
+            ],
+            {
+                xaxis: { title: "Month" },
+                yaxis: { title: "Minutes" }
+            }
+        );
+
+
+        analyticsChart(
+            "slaTrendChart",
+            [
+                {
+                    x: delivery.map(x => x.month),
+                    y: delivery.map(x => x.on_time_deliveries),
+                    type: "bar",
+                    name: "On Time"
+                },
+                {
+                    x: delivery.map(x => x.month),
+                    y: delivery.map(x => x.sla_breaches),
+                    type: "bar",
+                    name: "SLA Breach"
+                }
+            ],
+            {
+                barmode: "group",
+                xaxis: { title: "Month" },
+                yaxis: { title: "Deliveries" }
+            }
+        );
+
+
+        // ======================================
+        // 4. CANCELLATION ANALYTICS
+        // ======================================
+
+        analyticsChart(
+            "cancellationTrendChart",
+            [{
+                x: data.cancellation_trend.map(x => x.month),
+                y: data.cancellation_trend.map(x => x.cancellations),
+                type: "scatter",
+                mode: "lines+markers",
+                name: "Cancellations"
+            }],
+            {
+                xaxis: { title: "Month" },
+                yaxis: { title: "Cancellations" }
+            }
+        );
+
+
+        const reasonTotals = {};
+
+        data.cancellations.forEach(row => {
+
+            const reason = row.cancellation_reason;
+
+            reasonTotals[reason] =
+                (reasonTotals[reason] || 0) + row.total;
+
+        });
+
+
+        const reasonNames = Object.keys(reasonTotals);
+
+        analyticsChart(
+            "cancellationReasonChart",
+            [{
+                labels: reasonNames,
+                values: reasonNames.map(x => reasonTotals[x]),
+                type: "pie",
+                hole: 0.45,
+                textinfo: "label+percent"
+            }]
+        );
+
+
+        const actorTotals = {};
+
+        data.cancellations.forEach(row => {
+
+            const actor = row.cancelled_by || "Unknown";
+
+            actorTotals[actor] =
+                (actorTotals[actor] || 0) + row.total;
+
+        });
+
+
+        const actors = Object.keys(actorTotals);
+
+        analyticsChart(
+            "cancellationActorChart",
+            [{
+                x: actors,
+                y: actors.map(x => actorTotals[x]),
+                type: "bar",
+                name: "Cancellations"
+            }],
+            {
+                xaxis: { title: "Cancelled By" },
+                yaxis: { title: "Number of Cancellations" }
+            }
+        );
+
+
+        // ======================================
+        // 5. COURIER AND MERCHANT ANALYTICS
+        // ======================================
+
+        const couriers = [...data.couriers]
+            .sort((a, b) => a.sla_breach_rate - b.sla_breach_rate)
+            .slice(0, 15);
+
+        analyticsChart(
+            "courierChart",
+            [
+                {
+                    x: couriers.map(x => x.courier_name),
+                    y: couriers.map(x => x.avg_delivery_time),
+                    type: "bar",
+                    name: "Avg Delivery Time"
+                },
+                {
+                    x: couriers.map(x => x.courier_name),
+                    y: couriers.map(x => x.sla_breach_rate),
+                    type: "scatter",
+                    mode: "lines+markers",
+                    name: "SLA Breach Rate (%)",
+                    yaxis: "y2"
+                }
+            ],
+            {
+                xaxis: {
+                    title: "Courier",
+                    tickangle: -35
+                },
+                yaxis: {
+                    title: "Average Delivery Time (min)"
+                },
+                yaxis2: {
+                    title: "SLA Breach Rate (%)",
+                    overlaying: "y",
+                    side: "right"
+                },
+                margin: {
+                    t: 20,
+                    r: 65,
+                    b: 110,
+                    l: 60
+                }
+            }
+        );
+
+
+        const merchantTypes = {};
+
+        data.merchants.forEach(row => {
+
+            const type = row.merchant_type || "Unknown";
+
+            if (!merchantTypes[type]) {
+                merchantTypes[type] = {
+                    orders: 0,
+                    prepWeightedTotal: 0
+                };
+            }
+
+            merchantTypes[type].orders += row.total_orders;
+
+            merchantTypes[type].prepWeightedTotal +=
+                row.avg_preparation_time * row.total_orders;
+
+        });
+
+
+        const merchantNames = Object.keys(merchantTypes);
+
+        analyticsChart(
+            "merchantOrdersChart",
+            [{
+                x: merchantNames,
+                y: merchantNames.map(x => merchantTypes[x].orders),
+                type: "bar",
+                name: "Orders"
+            }],
+            {
+                xaxis: { title: "Merchant Type" },
+                yaxis: { title: "Total Orders" }
+            }
+        );
+
+
+        analyticsChart(
+            "merchantPrepChart",
+            [{
+                x: merchantNames,
+                y: merchantNames.map(x =>
+                    merchantTypes[x].orders
+                        ? merchantTypes[x].prepWeightedTotal /
+                          merchantTypes[x].orders
+                        : 0
+                ),
+                type: "bar",
+                name: "Preparation Time"
+            }],
+            {
+                xaxis: { title: "Merchant Type" },
+                yaxis: { title: "Average Preparation Time (min)" }
+            }
+        );
+
+
+        // ======================================
+        // 6. CUSTOMER ANALYTICS
+        // ======================================
+
+        analyticsChart(
+            "customerSegmentChart",
+            [
+                {
+                    labels: data.customer_segments.map(
+                        x => x.customer_segment || "Unknown"
+                    ),
+                    values: data.customer_segments.map(
+                        x => x.total_orders
+                    ),
+                    type: "pie",
+                    hole: 0.45,
+                    name: "Orders",
+                    textinfo: "label+percent"
+                }
+            ]
+        );
+
+
+        analyticsChart(
+            "paymentChart",
+            [{
+                labels: data.payments.map(x => x.payment_method),
+                values: data.payments.map(x => x.total_orders),
+                type: "pie",
+                hole: 0.45,
+                textinfo: "label+percent"
+            }]
+        );
+
+
+        // Feedback: ratings split by feedback category
+
+        const feedbackCategories = [
+            ...new Set(data.feedback.map(x => x.feedback_category))
+        ];
+
+        const feedbackRatings = [
+            ...new Set(data.feedback.map(x => x.rating))
+        ].sort((a, b) => a - b);
+
+        const feedbackTraces = feedbackCategories.map(category => {
+
+            return {
+                x: feedbackRatings,
+                y: feedbackRatings.map(rating => {
+
+                    const item = data.feedback.find(
+                        x =>
+                            x.feedback_category === category &&
+                            x.rating === rating
+                    );
+
+                    return item ? item.total : 0;
+
+                }),
+                type: "bar",
+                name: category || "Unknown"
+            };
+
+        });
+
+
+        analyticsChart(
+            "feedbackChart",
+            feedbackTraces,
+            {
+                barmode: "group",
+                xaxis: { title: "Customer Rating" },
+                yaxis: { title: "Number of Reviews" }
+            }
+        );
+
+
+        // ======================================
+        // FINISH LOADING
+        // ======================================
+
+        loading.style.display = "none";
+        content.style.display = "block";
+
+        setTimeout(() => {
+
+            document.querySelectorAll(".analytics-chart").forEach(
+                element => Plotly.Plots.resize(element)
+            );
+
+        }, 100);
+
+    }
+
+    catch (err) {
+
+        console.error("Analytics loading error:", err);
+
+        loading.style.display = "none";
+        content.style.display = "none";
+
+        error.textContent =
+            "Analytics could not be loaded. Check the Flask terminal.";
+
+        error.classList.add("visible");
+
+    }
+
+}
+
+
+document.addEventListener(
+    "DOMContentLoaded",
+    loadAnalytics
+);
+
+</script>
+
+{% endblock %}

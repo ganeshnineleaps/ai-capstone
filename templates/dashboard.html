@@ -1,0 +1,741 @@
+
+{% extends "base.html" %}
+
+{% block title %}Operations Dashboard | DeliveryIQ{% endblock %}
+
+{% block head %}
+<style>
+    .dashboard-header {
+        margin-bottom: 26px;
+    }
+
+    .dashboard-subtitle {
+        opacity: 0.7;
+        margin-top: 7px;
+        font-size: 14px;
+    }
+
+    .dashboard-section {
+        margin-top: 32px;
+    }
+
+    .dashboard-section h2 {
+        font-size: 17px;
+        font-weight: 600;
+        margin-bottom: 16px;
+    }
+
+    .dashboard-kpis {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 15px;
+        margin-bottom: 22px;
+    }
+
+    .dashboard-kpi {
+        padding: 19px;
+        border: 1px solid var(--border, rgba(128,128,128,.2));
+        border-radius: 12px;
+        background: var(--card, transparent);
+        min-width: 0;
+    }
+
+    .dashboard-kpi-label {
+        font-size: 12px;
+        opacity: .7;
+        margin-bottom: 12px;
+    }
+
+    .dashboard-kpi-value {
+        font-size: 27px;
+        font-weight: 650;
+        letter-spacing: -1px;
+    }
+
+    .dashboard-kpi-note {
+        font-size: 11px;
+        opacity: .55;
+        margin-top: 7px;
+    }
+
+    .dashboard-charts {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 17px;
+    }
+
+    .dashboard-chart-card {
+        border: 1px solid var(--border, rgba(128,128,128,.2));
+        background: var(--card, transparent);
+        border-radius: 12px;
+        padding: 17px;
+        min-width: 0;
+        overflow: hidden;
+    }
+
+    .dashboard-chart-card h3 {
+        font-size: 14px;
+        font-weight: 600;
+        margin: 0 0 12px;
+    }
+
+    .dashboard-chart {
+        width: 100%;
+        min-height: 310px;
+    }
+
+    .dashboard-wide {
+        grid-column: 1 / -1;
+    }
+
+    .dashboard-loading {
+        padding: 35px;
+        text-align: center;
+        opacity: .65;
+    }
+
+    .dashboard-error {
+        display: none;
+        padding: 15px;
+        border: 1px solid #c65b5b;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        color: #d77;
+    }
+
+    .dashboard-error.visible {
+        display: block;
+    }
+
+    .dashboard-refresh {
+        float: right;
+        padding: 8px 14px;
+        border: 1px solid var(--border, rgba(128,128,128,.3));
+        background: transparent;
+        color: inherit;
+        border-radius: 8px;
+        cursor: pointer;
+        font: inherit;
+        font-size: 12px;
+    }
+
+    .dashboard-refresh:hover {
+        opacity: .7;
+    }
+
+    @media (max-width: 1000px) {
+        .dashboard-kpis {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 700px) {
+        .dashboard-charts {
+            grid-template-columns: 1fr;
+        }
+
+        .dashboard-wide {
+            grid-column: auto;
+        }
+    }
+
+    @media (max-width: 450px) {
+        .dashboard-kpis {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+
+{% block content %}
+
+<div class="dashboard-header">
+
+    <button
+        class="dashboard-refresh"
+        onclick="loadDashboard()"
+        type="button"
+    >
+        ↻ Refresh
+    </button>
+
+    <div class="page-title">Operations Dashboard</div>
+
+    <div class="dashboard-subtitle">
+        Delivery operations overview · January – June 2026
+    </div>
+
+</div>
+
+
+<div id="dashboardError" class="dashboard-error">
+    Dashboard data could not be loaded.
+    Check the Flask terminal for details.
+</div>
+
+
+<div id="dashboardLoading" class="dashboard-loading">
+    Loading delivery operations data...
+</div>
+
+
+<div id="dashboardContent" style="display:none;">
+
+    <!-- KPI CARDS -->
+
+    <div class="dashboard-kpis">
+
+        <div class="dashboard-kpi">
+            <div class="dashboard-kpi-label">
+                TOTAL ORDERS
+            </div>
+            <div class="dashboard-kpi-value" id="totalOrders">
+                --
+            </div>
+            <div class="dashboard-kpi-note">
+                All recorded orders
+            </div>
+        </div>
+
+        <div class="dashboard-kpi">
+            <div class="dashboard-kpi-label">
+                COMPLETED ORDERS
+            </div>
+            <div class="dashboard-kpi-value" id="completedOrders">
+                --
+            </div>
+            <div class="dashboard-kpi-note">
+                Successfully completed
+            </div>
+        </div>
+
+        <div class="dashboard-kpi">
+            <div class="dashboard-kpi-label">
+                FULFILLMENT RATE
+            </div>
+            <div class="dashboard-kpi-value" id="fulfillmentRate">
+                --
+            </div>
+            <div class="dashboard-kpi-note">
+                Completed / total orders
+            </div>
+        </div>
+
+        <div class="dashboard-kpi">
+            <div class="dashboard-kpi-label">
+                CANCELLATION RATE
+            </div>
+            <div class="dashboard-kpi-value" id="cancellationRate">
+                --
+            </div>
+            <div class="dashboard-kpi-note">
+                Cancelled / total orders
+            </div>
+        </div>
+
+        <div class="dashboard-kpi">
+            <div class="dashboard-kpi-label">
+                PENDING ORDERS
+            </div>
+            <div class="dashboard-kpi-value" id="pendingOrders">
+                --
+            </div>
+            <div class="dashboard-kpi-note">
+                Awaiting completion
+            </div>
+        </div>
+
+        <div class="dashboard-kpi">
+            <div class="dashboard-kpi-label">
+                AVG DELIVERY TIME
+            </div>
+            <div class="dashboard-kpi-value" id="avgDeliveryTime">
+                --
+            </div>
+            <div class="dashboard-kpi-note">
+                Minutes per delivery
+            </div>
+        </div>
+
+        <div class="dashboard-kpi">
+            <div class="dashboard-kpi-label">
+                SLA BREACH RATE
+            </div>
+            <div class="dashboard-kpi-value" id="slaBreachRate">
+                --
+            </div>
+            <div class="dashboard-kpi-note">
+                Breached / total deliveries
+            </div>
+        </div>
+
+    </div>
+
+
+    <!-- ORDER ANALYTICS -->
+
+    <section class="dashboard-section">
+
+        <h2>Order Analytics</h2>
+
+        <div class="dashboard-charts">
+
+            <div class="dashboard-chart-card">
+                <h3>Monthly Order Trend</h3>
+                <div id="monthlyOrdersChart" class="dashboard-chart"></div>
+            </div>
+
+            <div class="dashboard-chart-card">
+                <h3>Order Status Distribution</h3>
+                <div id="orderStatusChart" class="dashboard-chart"></div>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- DELIVERY PERFORMANCE -->
+
+    <section class="dashboard-section">
+
+        <h2>Delivery Performance</h2>
+
+        <div class="dashboard-charts">
+
+            <div class="dashboard-chart-card">
+                <h3>Delivery Status Distribution</h3>
+                <div id="deliveryStatusChart" class="dashboard-chart"></div>
+            </div>
+
+            <div class="dashboard-chart-card">
+                <h3>Average Delivery Time by City</h3>
+                <div id="cityDeliveryChart" class="dashboard-chart"></div>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- CANCELLATION ANALYSIS -->
+
+    <section class="dashboard-section">
+
+        <h2>Cancellation Analysis</h2>
+
+        <div class="dashboard-charts">
+
+            <div class="dashboard-chart-card">
+                <h3>Cancellation Reasons</h3>
+                <div id="cancellationReasonChart" class="dashboard-chart"></div>
+            </div>
+
+            <div class="dashboard-chart-card">
+                <h3>City-wise Cancellation Rate</h3>
+                <div id="cityCancellationChart" class="dashboard-chart"></div>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- COURIER PERFORMANCE -->
+
+    <section class="dashboard-section">
+
+        <h2>Courier Performance</h2>
+
+        <div class="dashboard-charts">
+
+            <div class="dashboard-chart-card dashboard-wide">
+                <h3>Top 10 Couriers by Delivery Volume</h3>
+                <div id="courierPerformanceChart" class="dashboard-chart"></div>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- CUSTOMER EXPERIENCE -->
+
+    <section class="dashboard-section">
+
+        <h2>Customer Experience</h2>
+
+        <div class="dashboard-charts">
+
+            <div class="dashboard-chart-card">
+                <h3>Customer Rating Distribution</h3>
+                <div id="customerRatingChart" class="dashboard-chart"></div>
+            </div>
+
+            <div class="dashboard-chart-card">
+                <h3>Feedback Categories</h3>
+                <div id="feedbackCategoryChart" class="dashboard-chart"></div>
+            </div>
+
+        </div>
+
+    </section>
+
+</div>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script>
+
+const dashboardLayout = {
+    autosize: true,
+
+    margin: {
+        t: 20,
+        r: 20,
+        b: 60,
+        l: 55
+    },
+
+    paper_bgcolor: "rgba(0,0,0,0)",
+    plot_bgcolor: "rgba(0,0,0,0)",
+
+    font: {
+        family: "IBM Plex Sans, sans-serif",
+        color: "var(--text)"
+    },
+
+    hoverlabel: {
+        bgcolor: "var(--card)"
+    }
+};
+
+
+const dashboardConfig = {
+    responsive: true,
+    displayModeBar: false
+};
+
+
+function formatNumber(value) {
+    return Number(value || 0).toLocaleString("en-IN");
+}
+
+
+function drawChart(id, traces, extraLayout = {}) {
+
+    const element = document.getElementById(id);
+
+    Plotly.react(
+        element,
+        traces,
+        {
+            ...dashboardLayout,
+            ...extraLayout
+        },
+        dashboardConfig
+    );
+}
+
+
+async function loadDashboard() {
+
+    const loading = document.getElementById("dashboardLoading");
+    const content = document.getElementById("dashboardContent");
+    const error = document.getElementById("dashboardError");
+
+    loading.style.display = "block";
+    content.style.display = "none";
+    error.classList.remove("visible");
+
+    try {
+
+        const response = await fetch("/api/dashboard");
+
+        if (!response.ok) {
+            throw new Error("Dashboard API request failed");
+        }
+
+        const data = await response.json();
+
+        if (data.error) {
+            throw new Error(data.error);
+        }
+
+        // ----------------------------------------
+        // KPI CARDS
+        // ----------------------------------------
+
+        const k = data.kpis;
+
+        document.getElementById("totalOrders").textContent =
+            formatNumber(k.total_orders);
+
+        document.getElementById("completedOrders").textContent =
+            formatNumber(k.completed_orders);
+
+        document.getElementById("fulfillmentRate").textContent =
+            k.fulfillment_rate + "%";
+
+        document.getElementById("cancellationRate").textContent =
+            k.cancellation_rate + "%";
+
+        document.getElementById("pendingOrders").textContent =
+            formatNumber(k.pending_orders);
+
+        document.getElementById("avgDeliveryTime").textContent =
+            k.avg_delivery_time + " min";
+
+        document.getElementById("slaBreachRate").textContent =
+            k.sla_breach_rate + "%";
+
+
+        // ----------------------------------------
+        // MONTHLY ORDER TREND
+        // ----------------------------------------
+
+        drawChart(
+            "monthlyOrdersChart",
+            [
+                {
+                    x: data.monthly.map(x => x.month),
+                    y: data.monthly.map(x => x.total_orders),
+                    type: "scatter",
+                    mode: "lines+markers",
+                    name: "Total Orders"
+                },
+                {
+                    x: data.monthly.map(x => x.month),
+                    y: data.monthly.map(x => x.completed),
+                    type: "scatter",
+                    mode: "lines+markers",
+                    name: "Completed"
+                },
+                {
+                    x: data.monthly.map(x => x.month),
+                    y: data.monthly.map(x => x.cancelled),
+                    type: "scatter",
+                    mode: "lines+markers",
+                    name: "Cancelled"
+                }
+            ],
+            {
+                xaxis: { title: "Month" },
+                yaxis: { title: "Orders" },
+                legend: {
+                    orientation: "h",
+                    y: -0.25
+                }
+            }
+        );
+
+
+        // ----------------------------------------
+        // ORDER STATUS
+        // ----------------------------------------
+
+        drawChart(
+            "orderStatusChart",
+            [{
+                labels: data.statuses.map(x => x.order_status),
+                values: data.statuses.map(x => x.total),
+                type: "pie",
+                hole: 0.55,
+                textinfo: "label+percent"
+            }]
+        );
+
+
+        // ----------------------------------------
+        // DELIVERY STATUS
+        // ----------------------------------------
+
+        drawChart(
+            "deliveryStatusChart",
+            [{
+                labels: data.delivery_statuses.map(
+                    x => x.delivery_status
+                ),
+                values: data.delivery_statuses.map(
+                    x => x.total
+                ),
+                type: "pie",
+                hole: 0.55,
+                textinfo: "label+percent"
+            }]
+        );
+
+
+        // ----------------------------------------
+        // CITY DELIVERY TIME
+        // ----------------------------------------
+
+        drawChart(
+            "cityDeliveryChart",
+            [{
+                x: data.cities.map(x => x.city),
+                y: data.cities.map(
+                    x => x.avg_delivery_time_min
+                ),
+                type: "bar",
+                name: "Average Delivery Time"
+            }],
+            {
+                xaxis: { title: "City" },
+                yaxis: { title: "Minutes" }
+            }
+        );
+
+
+        // ----------------------------------------
+        // CANCELLATION REASONS
+        // ----------------------------------------
+
+        drawChart(
+            "cancellationReasonChart",
+            [{
+                x: data.cancellation_reasons.map(x => x.total),
+                y: data.cancellation_reasons.map(
+                    x => x.cancellation_reason
+                ),
+                type: "bar",
+                orientation: "h"
+            }],
+            {
+                margin: {
+                    t: 20,
+                    r: 20,
+                    b: 40,
+                    l: 160
+                },
+                xaxis: {
+                    title: "Number of Cancellations"
+                }
+            }
+        );
+
+
+        // ----------------------------------------
+        // CITY CANCELLATION RATE
+        // ----------------------------------------
+
+        drawChart(
+            "cityCancellationChart",
+            [{
+                x: data.cities.map(x => x.city),
+                y: data.cities.map(
+                    x => x.cancellation_rate_pct
+                ),
+                type: "bar",
+                name: "Cancellation Rate"
+            }],
+            {
+                xaxis: { title: "City" },
+                yaxis: {
+                    title: "Cancellation Rate (%)"
+                }
+            }
+        );
+
+
+        // ----------------------------------------
+        // COURIER PERFORMANCE
+        // ----------------------------------------
+
+        const courierData = [...data.couriers].reverse();
+
+        drawChart(
+            "courierPerformanceChart",
+            [{
+                x: courierData.map(x => x.total_deliveries),
+                y: courierData.map(x => x.courier_name),
+                type: "bar",
+                orientation: "h",
+                name: "Deliveries"
+            }],
+            {
+                margin: {
+                    t: 20,
+                    r: 20,
+                    b: 40,
+                    l: 150
+                },
+                xaxis: {
+                    title: "Total Deliveries"
+                }
+            }
+        );
+
+
+        // ----------------------------------------
+        // CUSTOMER RATINGS
+        // ----------------------------------------
+
+        drawChart(
+            "customerRatingChart",
+            [{
+                x: data.ratings.map(x => String(x.rating)),
+                y: data.ratings.map(x => x.total),
+                type: "bar",
+                name: "Reviews"
+            }],
+            {
+                xaxis: { title: "Rating" },
+                yaxis: { title: "Number of Reviews" }
+            }
+        );
+
+
+        // ----------------------------------------
+        // FEEDBACK CATEGORIES
+        // ----------------------------------------
+
+        drawChart(
+            "feedbackCategoryChart",
+            [{
+                labels: data.feedback_categories.map(
+                    x => x.feedback_category
+                ),
+                values: data.feedback_categories.map(
+                    x => x.total
+                ),
+                type: "pie",
+                hole: 0.45
+            }]
+        );
+
+
+        loading.style.display = "none";
+        content.style.display = "block";
+
+        // Resize charts after the dashboard becomes visible
+        setTimeout(() => {
+            document.querySelectorAll(".dashboard-chart").forEach(
+                element => Plotly.Plots.resize(element)
+            );
+        }, 100);
+
+    } catch (err) {
+
+        console.error("Dashboard error:", err);
+
+        loading.style.display = "none";
+        content.style.display = "none";
+
+        error.textContent =
+            "Dashboard failed to load. Check the Flask terminal for the error.";
+
+        error.classList.add("visible");
+    }
+}
+
+
+document.addEventListener("DOMContentLoaded", loadDashboard);
+
+</script>
+
+{% endblock %}
