@@ -14,3 +14,4 @@ sentence-transformers
 pypdf
 plotly
 gunicorn
+langchain-google-genai
